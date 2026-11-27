@@ -1,0 +1,166 @@
+---
+import '../styles/global.css';
+import { site, socials } from '../data/site.js';
+import jdPath from '../data/jd-path.txt?raw';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description = site.description } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : site.title;
+const path = Astro.url.pathname;
+const links = socials.filter((s) => s.url);
+const menu = [
+  { href: '/', label: 'Home' },
+  { href: '/notes/', label: 'Notes' },
+  { href: '/about/', label: 'About' },
+];
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#0f0f0f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+    <canvas class="pixels" id="pixels-foot" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <header class="top">
+        <button class="logo" id="theme" type="button" aria-label="Switch to light mode" title="Switch light / dark">
+          <svg width="32" height="24" viewBox="0 0 108 80" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d={jdPath.trim()} /></svg>
+        </button>
+        <div class="right">
+          <nav aria-label="Elsewhere" style="display: flex">
+            {links.map((s) => (
+              <a class="icon" href={s.url} target="_blank" rel="me noopener" aria-label={s.name} title={s.name}>
+                <span style={`--src: url(/icons/${s.icon}.svg)`}></span>
+              </a>
+            ))}
+          </nav>
+          <button class="menubtn" id="menubtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+          <nav class="menu" id="menu" aria-label="Pages">
+            {menu.map((m) => (
+              <a href={m.href} aria-current={(m.href === '/' ? path === '/' : path.startsWith(m.href)) ? 'page' : undefined}>{m.label}</a>
+            ))}
+            <a href={`mailto:${site.email}`}>Mail me</a>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <slot />
+      </main>
+
+      <footer class="foot">
+        <span>© {new Date().getFullYear()} joenish.dev</span>
+        <span>tip: click <b>JD</b> to switch light / dark</span>
+      </footer>
+    </div>
+
+    <script is:inline>
+      (() => {
+        // Pixel fields: one behind the top band (denser toward its bottom), one behind the
+        // footer (denser toward the page bottom). Denser at the sides, never behind text or
+        // controls. A few pixels twinkle.
+        const STEP = 22, SIZE = 12;
+        const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+        const fields = [
+          { cv: document.getElementById('pixels'), seed: 0, keepSel: '.namesvg, .logo, .right',
+            span: () => { const s = document.querySelector('.section, .page'); return [0, s ? s.offsetTop : 320]; } },
+          { cv: document.getElementById('pixels-foot'), seed: 97, keepSel: '.foot > *',
+            span: () => { const f = document.querySelector('.foot'); const top = f.offsetTop; return [top, document.documentElement.scrollHeight - top]; } },
+        ].map((f) => ({ ...f, ctx: f.cv.getContext('2d'), cells: [], w: 0, h: 0 }));
+        let fg = '#fff';
+        const draw = (f) => {
+          f.ctx.clearRect(0, 0, f.w, f.h);
+          f.ctx.fillStyle = fg;
+          for (const k of f.cells) { f.ctx.globalAlpha = k.a; f.ctx.fillRect(k.x, k.y, SIZE, SIZE); }
+          f.ctx.globalAlpha = 1;
+        };
+        const build = () => {
+          fg = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#fff';
+          const w = document.documentElement.clientWidth;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          for (const f of fields) {
+            const [top, h] = f.span();
+            f.w = w; f.h = h;
+            f.cv.style.top = top + 'px';
+            f.cv.width = w * dpr; f.cv.height = h * dpr; f.cv.style.width = w + 'px'; f.cv.style.height = h + 'px';
+            f.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const keep = [...document.querySelectorAll(f.keepSel)].map((el) => {
+              const r = el.getBoundingClientRect(), pad = 10;
+              return { l: r.left - pad, t: r.top + scrollY - top - pad, r: r.right + pad, b: r.bottom + scrollY - top + pad };
+            });
+            const clear = (x, y) => !keep.some((k) => x + SIZE > k.l && x < k.r && y + SIZE > k.t && y < k.b);
+            f.cells = [];
+            const cols = Math.ceil(w / STEP), rows = Math.ceil(h / STEP);
+            for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+              const y = r / rows, x = c / cols;
+              const edge = Math.min(1, Math.abs(x - 0.5) * 2.4);
+              const p = Math.pow(y, 2.2) * 0.55 * (0.35 + 0.65 * edge) + (edge > 0.85 ? 0.04 : 0);
+              if (rnd(c + f.seed, r) < p && clear(c * STEP, r * STEP)) f.cells.push({ x: c * STEP, y: r * STEP, a: 0.06 + rnd(r, c + f.seed) * 0.22 });
+            }
+            draw(f);
+          }
+        };
+        addEventListener('load', build);
+        build();
+        addEventListener('resize', build);
+        new MutationObserver(build).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setInterval(() => {
+            for (const f of fields) {
+              for (let i = 0; i < 5 && f.cells.length; i++) {
+                const k = f.cells[Math.floor(Math.random() * f.cells.length)];
+                k.a = 0.06 + Math.random() * 0.22;
+              }
+              draw(f);
+            }
+          }, 140);
+        }
+      })();
+
+      (() => {
+        const root = document.documentElement;
+        const btn = document.getElementById('theme');
+        const label = () => btn.setAttribute('aria-label', root.dataset.theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+        label();
+        btn.addEventListener('click', () => {
+          root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+          try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+          label();
+        });
+
+        const mb = document.getElementById('menubtn');
+        const menu = document.getElementById('menu');
+        const close = () => { menu.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); };
+        mb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = !menu.classList.contains('open');
+          menu.classList.toggle('open', open);
+          mb.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); mb.focus(); } });
+      })();
+    </script>
+  </body>
+</html>

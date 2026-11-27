@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const posts = Object.values(import.meta.glob('./*.md', { eager: true }))
+  .sort((a, b) => +new Date(b.frontmatter.date) - +new Date(a.frontmatter.date));
+---
+<Base title="Notes" description="Build logs and research notes.">
+  <section class="page">
+    <h1>Notes</h1>
+    <p class="muted">Build logs and research notes.</p>
+    <ul class="postlist">
+      {posts.map((p) => (
+        <li class="reveal">
+          <a href={p.url}>{p.frontmatter.title}</a>
+          <p>{p.frontmatter.description}</p>
+          <span class="muted" style="font-size: 13px">{new Date(p.frontmatter.date).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>

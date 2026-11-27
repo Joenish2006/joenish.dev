@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site.js';
+---
+<Base title="About" description="About Joenish: robotics, art, code and games.">
+  <section class="page"><div class="prose">
+    <h1>About</h1>
+    <p>
+      I'm Joenish. I work on robots that work in the real world: control (self-balancing with LQR),
+      navigation (SLAM, Nav2), perception, and <strong>sim-to-real</strong>, making what works in
+      simulation also work on cheap, imperfect hardware.
+    </p>
+    <p>Outside robotics I draw, build software, and play games.</p>
+
+    <h2><span class="hash">#</span> <span class="accent">highlights</span></h2>
+    <ul>
+      <li>Winner at national-level robotics competitions</li>
+      <li>e-Yantra (IIT Bombay): reached Stage 2</li>
+      <li>Built a self-balancing delivery robot stack end to end in ROS 2</li>
+    </ul>
+
+    <h2><span class="hash">#</span> <span class="accent">toolbox</span></h2>
+    <p>ROS 2 · Gazebo · Python · C++ · ESP32 · Raspberry Pi · OpenCV · ONNX Runtime · Docker · Linux · Blender</p>
+
+    <h2><span class="hash">#</span> <span class="accent">contact</span></h2>
+    <p>Open to research internships in robotics and physical AI: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+  </div></section>
+</Base>

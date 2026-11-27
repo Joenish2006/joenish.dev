@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, projects, status } from '../data/site.js';
+import namePath from '../data/joenish-path.txt?raw';
+---
+<Base>
+  <div class="name">
+    <svg class="namesvg" viewBox="0 0 444 80" role="img" aria-label="JOENISH" shape-rendering="crispEdges">
+      <defs>
+        <linearGradient id="namegrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="888" y2="0" spreadMethod="reflect">
+          <stop offset="0" style="stop-color: var(--g1)" />
+          <stop offset="0.25" style="stop-color: var(--g2)" />
+          <stop offset="0.5" style="stop-color: var(--g3)" />
+          <stop offset="0.75" style="stop-color: var(--g4)" />
+          <stop offset="1" style="stop-color: var(--g5)" />
+          <animateTransform class="flow" attributeName="gradientTransform" type="translate" from="0 0" to="-1776 0" dur="14s" repeatCount="indefinite" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#namegrad)" d={namePath.trim()} />
+    </svg>
+  </div>
+
+  <section class="section" aria-labelledby="robotics">
+    <div class="section-head">
+      <h2 id="robotics" class="reveal">Robotics</h2>
+      <div class="navbtns">
+        <button type="button" data-dir="-1" aria-label="Previous panel">←</button>
+        <button type="button" data-dir="1" aria-label="Next panel">→</button>
+      </div>
+    </div>
+
+    <div class="track reveal" id="track">
+      <article class="card">
+        <h3><span class="hash">#</span> <span class="accent">project progress</span></h3>
+        <ol class="timeline">
+          {projects.map((p) => (
+            <li>
+              <span class={`dot ${p.state}`} aria-hidden="true"></span>
+              <p class="date">{p.date}</p>
+              <p class="pname">{p.url ? <a href={p.url} target="_blank" rel="noopener">{p.name}</a> : p.name}</p>
+              <p class="tags">
+                <span class={`git ${p.git === 'not yet' ? 'off' : ''}`}>git: {p.git}</span>
+                <span>{p.status}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+      </article>
+
+      <article class="card status">
+        <h3><span class="hash">#</span> <span class="accent">status</span></h3>
+        <p class="headline">{status.headline}<span class="cursor" aria-hidden="true"></span></p>
+        {status.items.map((i) => (
+          <div class="item">
+            <p class="t"><span class="accent">→</span> {i.title}</p>
+            <p class="d">{i.text}</p>
+          </div>
+        ))}
+        <a class="mailbtn" href={`mailto:${site.email}`}>mail {site.email}</a>
+      </article>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('animateTransform.flow').forEach((n) => n.remove());
+      const track = document.getElementById('track');
+      document.querySelectorAll('.navbtns button').forEach((b) => {
+        b.addEventListener('click', () => track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.88 }));
+      });
+    })();
+  </script>
+</Base>

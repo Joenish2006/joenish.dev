@@ -1,0 +1,13 @@
+---
+import Base from './Base.astro';
+const { frontmatter } = Astro.props;
+const date = new Date(frontmatter.date).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+---
+<Base title={frontmatter.title} description={frontmatter.description}>
+  <article class="page"><div class="prose">
+    <p class="muted" style="margin: 0 0 8px">{date}</p>
+    <h1>{frontmatter.title}</h1>
+    <slot />
+    <p style="margin-top: 40px"><a href="/notes/">← all notes</a></p>
+  </div></article>
+</Base>
